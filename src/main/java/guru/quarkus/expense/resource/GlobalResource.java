@@ -8,6 +8,7 @@ import guru.quarkus.expense.data.PreSignedURLResponse;
 import guru.quarkus.expense.data.SubmitExpenseRequest;
 import guru.quarkus.expense.domain.Expense;
 import guru.quarkus.expense.domain.ExpenseDecision;
+import guru.quarkus.expense.domain.Receipt;
 import guru.quarkus.expense.domain.ReviewerDecisionEvent;
 import guru.quarkus.expense.infra.AmazonS3Service;
 import guru.quarkus.expense.orchestration.ProcessExpenseFlow;
@@ -16,6 +17,8 @@ import io.cloudevents.jackson.JsonCloudEventData;
 import io.quarkus.logging.Log;
 import io.quarkus.panache.common.Sort;
 import io.serverlessworkflow.impl.WorkflowApplication;
+import jakarta.transaction.Transactional;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.POST;
@@ -25,6 +28,7 @@ import jakarta.ws.rs.core.Response;
 
 import java.net.URI;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -110,6 +114,53 @@ public class GlobalResource {
                 ));
 
         return Response.accepted().build();
+    }
+
+    @DELETE
+    @Path("/expenses/{expenseID}")
+    @Transactional
+    public Response deleteExpense(@PathParam("expenseID") Long expenseID) {
+        Expense expense = Expense.findById(expenseID);
+        if (expense == null) {
+            return Response.status(Response.Status.NOT_FOUND)
+                    .entity(Map.of("error", "Expense not found."))
+                    .build();
+        }
+        // Deleting it would leave its workflow instance waiting forever in "waitHuman"
+        if (expense.status == Expense.Status.REQUIRES_HUMAN_REVIEW) {
+            return Response.status(Response.Status.CONFLICT)
+                    .entity(Map.of("error", "Expense #" + expenseID + " is waiting for a reviewer decision and cannot be deleted."))
+                    .build();
+        }
+        delete(expense);
+        return Response.noContent().build();
+    }
+
+    @DELETE
+    @Path("/expenses")
+    @Transactional
+    public Response deleteExpenses() {
+        List<Expense> expenses = Expense.listAll();
+        int deleted = 0;
+        int skipped = 0;
+        for (Expense expense : expenses) {
+            if (expense.status == Expense.Status.REQUIRES_HUMAN_REVIEW) {
+                skipped++;
+            } else {
+                delete(expense);
+                deleted++;
+            }
+        }
+        return Response.ok(Map.of("deleted", deleted, "skipped", skipped)).build();
+    }
+
+    private void delete(Expense expense) {
+        Receipt receipt = expense.receipt;
+        expense.delete();
+        if (receipt != null) {
+            receipt.delete();
+            amazonS3Service.delete(receipt.attachmentLocation);
+        }
     }
 
     @GET

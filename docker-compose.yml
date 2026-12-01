@@ -1,0 +1,43 @@
+services:
+# Enable it when you need to use Flow Persistence Redis.
+#  redis:
+#    image: redis:7-alpine
+#    container_name: expense-flow-redis
+#    restart: unless-stopped
+#    ports:
+#      - "6379:6379"
+#    command: ["redis-server", "--save", "60", "1", "--appendonly", "yes"]
+#    volumes:
+#      - redis-data:/data
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: expense-flow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: expense_flow
+      POSTGRES_USER: expense_flow
+      POSTGRES_PASSWORD: expense_flow
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  # Reused by the S3 Dev Services thanks to the label below, so receipts
+  # survive when the app is killed during the demo.
+  localstack:
+    image: localstack/localstack:4.13
+    container_name: expense-flow-localstack
+    restart: unless-stopped
+    environment:
+      SERVICES: s3
+    ports:
+      - "4566:4566"
+    labels:
+      quarkus-dev-service-localstack: localstack
+    volumes:
+      - ./demo/localstack/create-bucket.sh:/etc/localstack/init/ready.d/create-bucket.sh
+
+volumes:
+  redis-data:
+  postgres-data:

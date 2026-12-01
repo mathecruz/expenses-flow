@@ -21,6 +21,7 @@ public class ProcessExpenseFlow extends Flow {
         return FlowWorkflowBuilder
                 .workflow("processReceiptFlow", "expenseFlow", "0.1.0")
                 .tasks(
+                        // ja ta no S3
                         function("persist", (SubmitExpenseRequest in) -> QuarkusTransaction.requiringNew()
                                 .call(() -> {
                                     Receipt receipt = new Receipt(in.attachmentLocation());
@@ -30,9 +31,10 @@ public class ProcessExpenseFlow extends Flow {
                                     expense.persist();
 
                                     return new AnalysisRequestedEvent(
-                                            in.attachmentLocation(), expense.id, in.description(), in.amount()
+                                            in.attachmentLocation(), expense.id, in.description(), in.amount().doubleValue()
                                     );
                                 })),
+                        // envia uma mensagem
                         emitJson(AnalysisRequestedEvent.CE_TYPE, AnalysisRequestedEvent.class)
                 )
                 .build();

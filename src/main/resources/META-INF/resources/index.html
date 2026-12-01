@@ -265,6 +265,27 @@
       text-decoration: underline;
     }
 
+    .cds-btn-ghost.danger {
+      color: #da1e28;
+    }
+
+    .cds-btn-ghost:disabled {
+      color: #c6c6c6;
+      cursor: not-allowed;
+      text-decoration: none;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
     /* ── notification ────────────────────────────────────────────────── */
     .cds-inline-notification {
       display: none;
@@ -760,9 +781,13 @@
           <h1 class="page-title" style="margin-bottom:0.25rem">All Expenses</h1>
           <p class="page-subtitle" style="margin-bottom:0">Review submitted expense reports.</p>
         </div>
-        <button class="cds-btn-primary" style="width:auto;padding:0 1.5rem" onclick="loadExpenses()">↺ Refresh</button>
+        <div class="toolbar-actions">
+          <button class="cds-btn-danger" style="flex:none;width:auto" onclick="deleteAllExpenses()">Delete all</button>
+          <button class="cds-btn-primary" style="width:auto;padding:0 1.5rem" onclick="loadExpenses()">↺ Refresh</button>
+        </div>
       </div>
 
+      <div id="list-notice" class="cds-inline-notification success"></div>
       <div id="list-loading" class="list-loading">
         <span class="loading-spinner dark"></span> Loading expenses…
       </div>
@@ -1050,6 +1075,7 @@
       const empty   = document.getElementById('list-empty');
       const table   = document.getElementById('expenses-table');
       const tbody   = document.getElementById('expenses-tbody');
+      document.getElementById('list-notice').classList.remove('visible');
 
       loading.style.display = 'block';
       error.style.display   = 'none';
@@ -1077,7 +1103,13 @@
             <td class="description-cell" title="${escHtml(exp.description)}">${escHtml(exp.description)}</td>
             <td class="amount-cell">${formatAmount(exp.amount)}</td>
             <td>${statusBadge(exp.status)}</td>
-            <td><button class="cds-btn-ghost" onclick="navigate('detail', ${exp.id})">View →</button></td>
+            <td>
+              <div class="row-actions">
+                <button class="cds-btn-ghost danger" onclick="deleteExpense(${exp.id})"
+                  ${exp.status === 'REQUIRES_HUMAN_REVIEW' ? 'disabled title="Waiting for a reviewer decision"' : 'title="Delete expense"'}>Delete</button>
+                <button class="cds-btn-ghost" onclick="navigate('detail', ${exp.id})">View →</button>
+              </div>
+            </td>
           `;
           tbody.appendChild(tr);
         });
@@ -1088,6 +1120,48 @@
         error.style.display   = 'flex';
         error.textContent     = `Failed to load expenses: ${err.message}`;
       }
+    }
+
+    /* Expenses waiting for a reviewer cannot be deleted: their workflow is still listening */
+    async function deleteExpense(id) {
+      if (!confirm(`Delete expense #${id}?`)) return;
+      try {
+        const res = await fetch(`/api/expenses/${id}`, { method: 'DELETE' });
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body.error || `Server error: ${res.status}`);
+        }
+        await loadExpenses();
+        showListNotice(`Expense #${id} deleted.`);
+      } catch (err) {
+        showListError(`Failed to delete expense: ${err.message}`);
+      }
+    }
+
+    async function deleteAllExpenses() {
+      if (!confirm('Delete all expenses? Expenses waiting for a reviewer are kept.')) return;
+      try {
+        const res = await fetch('/api/expenses', { method: 'DELETE' });
+        if (!res.ok) throw new Error(`Server error: ${res.status}`);
+        const { deleted, skipped } = await res.json();
+        await loadExpenses();
+        showListNotice(`${deleted} expense(s) deleted.`
+          + (skipped ? ` ${skipped} kept because they are waiting for a reviewer decision.` : ''));
+      } catch (err) {
+        showListError(`Failed to delete expenses: ${err.message}`);
+      }
+    }
+
+    function showListNotice(message) {
+      const notice = document.getElementById('list-notice');
+      notice.textContent = message;
+      notice.classList.add('visible');
+    }
+
+    function showListError(message) {
+      const error = document.getElementById('list-error');
+      error.style.display = 'flex';
+      error.textContent   = message;
     }
 
     /* ═══════════════════════════════════════════════════════════════════

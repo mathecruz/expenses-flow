@@ -1,4 +1,4 @@
-package guru.quarkus.expense.ai;
+package guru.quarkus.expense.ai.tools;
 
 import dev.langchain4j.agent.tool.Tool;
 import guru.quarkus.expense.domain.Budget;

@@ -1,8 +1,9 @@
-package guru.quarkus.expense.ai;
+package guru.quarkus.expense.ai.parallel;
 
 import dev.langchain4j.agentic.Agent;
 import dev.langchain4j.service.UserMessage;
 import dev.langchain4j.service.V;
+import guru.quarkus.expense.ai.tools.BudgetTools;
 import guru.quarkus.expense.domain.AnalysisRequestedEvent;
 import guru.quarkus.expense.domain.BudgetAnalysis;
 import io.quarkiverse.langchain4j.ToolBox;

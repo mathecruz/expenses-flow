@@ -1,8 +1,11 @@
-package guru.quarkus.expense.ai;
+package guru.quarkus.expense.ai.subagents;
 
 import dev.langchain4j.agentic.declarative.Output;
 import dev.langchain4j.agentic.declarative.ParallelAgent;
 import dev.langchain4j.service.V;
+import guru.quarkus.expense.ai.parallel.BudgetAgent;
+import guru.quarkus.expense.ai.parallel.FraudAgent;
+import guru.quarkus.expense.ai.parallel.PolicyAgent;
 import guru.quarkus.expense.domain.AnalysisRequestedEvent;
 import guru.quarkus.expense.domain.BudgetAnalysis;
 import guru.quarkus.expense.domain.FinalAnalysis;

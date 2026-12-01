@@ -39,11 +39,52 @@ history on the `Expense` entity, so you can see the full reasoning trail.
   AI pipeline, backed by **OpenAI**
 - **Serverless Workflow** (`quarkus-flow`, CNCF Serverless Workflow spec) for
   event-driven orchestration of both the submission and analysis flows
-- **Hibernate ORM with Panache** + **MySQL** for persistence (decisions are
-  stored as native `json` columns)
+- **Redis** (`quarkus-flow-redis`) for durable workflow checkpoints, so a flow
+  suspended on human review (or any other wait state) survives an application
+  restart. Runs via the included `docker-compose.yml` rather than Dev
+  Services, to make that durability demonstrable.
+- **Hibernate ORM with Panache** + **PostgreSQL** for persistence (decisions
+  are stored as native `json` columns), also run via the included
+  `docker-compose.yml` instead of Dev Services
 - **Amazon S3** for receipt storage, via presigned URLs
 - A single-page vanilla HTML/CSS/JS frontend (`src/main/resources/META-INF/resources/index.html`)
   with three views: Submit, All Expenses, and Reviewer
+
+## Architecture
+
+C4 container diagram of the system:
+
+```mermaid
+flowchart TB
+    classDef person fill:#08427b,stroke:#052e56,color:#fff
+    classDef container fill:#1168bd,stroke:#0b4884,color:#fff
+    classDef external fill:#999999,stroke:#6b6b6b,color:#fff
+
+    Employee["<b>Employee</b><br/><sub>[Person]</sub><br/>Submits expenses with receipts"]:::person
+    Reviewer["<b>Reviewer</b><br/><sub>[Person]</sub><br/>Approves or rejects REVIEW cases"]:::person
+
+    subgraph system["Expense Flow"]
+        direction TB
+        Frontend["<b>Web App</b><br/><sub>[Container: HTML / CSS / JS]</sub><br/>Submit, All Expenses, and Reviewer views"]:::container
+        Backend["<b>Quarkus Backend</b><br/><sub>[Container: Java 21 / Quarkus]</sub><br/>REST API, Serverless Workflow orchestration (ProcessExpenseFlow, AnalyzeExpenseFlow), LangChain4j agents (Receipt, Policy, Fraud, Budget, Decision)"]:::container
+        Database["<b>Database</b><br/><sub>[Container: PostgreSQL]</sub><br/>Expenses, budgets, decision history"]:::container
+        Redis["<b>Redis</b><br/><sub>[Container: Redis]</sub><br/>Durable workflow checkpoints (quarkus-flow-redis), incl. flows suspended on human review"]:::container
+    end
+
+    OpenAI["<b>OpenAI API</b><br/><sub>[External System]</sub><br/>Vision + LLM analysis for the agent pipeline"]:::external
+    S3["<b>Amazon S3</b><br/><sub>[External System]</sub><br/>Receipt image/PDF storage"]:::external
+
+    Employee -->|"Submits expenses, views status<br/>[HTTPS]"| Frontend
+    Reviewer -->|"Reviews pending expenses<br/>[HTTPS]"| Frontend
+
+    Frontend -->|"Calls<br/>[JSON/HTTPS]"| Backend
+    Frontend -->|"Uploads / views receipt via presigned URL<br/>[HTTPS]"| S3
+
+    Backend -->|"Reads/writes expenses & budgets<br/>[JDBC]"| Database
+    Backend -->|"Persists/restores workflow checkpoints<br/>[Redis protocol]"| Redis
+    Backend -->|"Generates presigned upload/view URLs<br/>[HTTPS]"| S3
+    Backend -->|"Sends receipt image + prompts, gets analysis<br/>[HTTPS]"| OpenAI
+```
 
 ## Prerequisites
 
@@ -52,8 +93,12 @@ history on the `Expense` entity, so you can see the full reasoning trail.
 - AWS credentials with access to an S3 bucket (the bucket name and region are
   hardcoded in `application.properties`; adjust `expense.s3.bucket-name` and
   `quarkus.s3.aws.region` if needed)
-- A MySQL database — in dev mode Quarkus Dev Services will provision one for
-  you automatically if you don't configure one explicitly
+- Docker (or another Compose-compatible runtime) to run PostgreSQL and Redis
+  via the included `docker-compose.yml`. Both Dev Services are disabled
+  (`quarkus.datasource.devservices.enabled=false`,
+  `quarkus.redis.devservices.enabled=false`) so that expense data and
+  workflow checkpoints persist across restarts, which is what makes the
+  human-in-the-loop demo durable.
 
 Set these environment variables before running:
 
@@ -65,6 +110,14 @@ export AWS_SECRET_ACCESS_KEY=...
 
 ## Running the application in dev mode
 
+Start PostgreSQL and Redis first:
+
+```shell script
+docker compose up -d
+```
+
+Then run the app:
+
 ```shell script
 ./mvnw quarkus:dev
 ```
@@ -72,9 +125,12 @@ export AWS_SECRET_ACCESS_KEY=...
 The app is served at <http://localhost:8080>, and the Quarkus Dev UI is
 available at <http://localhost:8080/q/dev/>.
 
-> **Note:** dev mode uses `drop-and-create` schema management, so the
-> database (including seeded budget data from `import.sql`) is reset on
-> every restart.
+> **Note:** schema management uses `update`, so data in PostgreSQL (expenses,
+> budgets) and checkpoints in Redis survive an application restart — that's
+> what makes the human-in-the-loop demo durable: suspend a flow on `REVIEW`,
+> restart the app, and resume the reviewer decision later. The seed data in
+> `import.sql` only runs the first time the schema is created against an
+> empty database.
 
 ## API
 

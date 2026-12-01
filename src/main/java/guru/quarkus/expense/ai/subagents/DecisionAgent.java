@@ -1,11 +1,11 @@
-package guru.quarkus.expense.ai;
+package guru.quarkus.expense.ai.subagents;
 
 import dev.langchain4j.agentic.Agent;
 import dev.langchain4j.service.UserMessage;
 import dev.langchain4j.service.V;
 import guru.quarkus.expense.domain.AnalysisRequestedEvent;
 import guru.quarkus.expense.domain.BudgetAnalysis;
-import guru.quarkus.expense.domain.ExpenseDecision;
+import guru.quarkus.expense.domain.AgentDecision;
 import guru.quarkus.expense.domain.FraudAnalysis;
 import guru.quarkus.expense.domain.PolicyAnalysis;
 import guru.quarkus.expense.domain.ReceiptAnalysis;
@@ -52,7 +52,7 @@ public interface DecisionAgent {
             Return only the structured decision.
             """)
     @Agent(value = "Makes the final reimbursement recommendation", outputKey = "decision")
-    ExpenseDecision decide(
+    AgentDecision decide(
             @V("receiptAnalysis") ReceiptAnalysis receiptAnalysis,
             @V("policyAnalysis") PolicyAnalysis policyAnalysis,
             @V("fraudAnalysis") FraudAnalysis fraudAnalysis,

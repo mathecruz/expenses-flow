@@ -1,4 +1,4 @@
-package guru.quarkus.expense.ai;
+package guru.quarkus.expense.ai.parallel;
 
 import dev.langchain4j.agentic.Agent;
 import dev.langchain4j.service.UserMessage;

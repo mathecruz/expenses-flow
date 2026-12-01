@@ -13,9 +13,10 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
-        <quarkus.platform.version>3.39.4</quarkus.platform.version>
+        <quarkus.platform.version>3.40.1.1</quarkus.platform.version>
         <skipITs>true</skipITs>
         <surefire-plugin.version>3.5.6</surefire-plugin.version>
+        <quarkus.flow.version>1.4.0</quarkus.flow.version>
     </properties>
 
     <dependencyManagement>
@@ -30,14 +31,14 @@
             <dependency>
                 <groupId>io.quarkiverse.langchain4j</groupId>
                 <artifactId>quarkus-langchain4j-bom</artifactId>
-                <version>1.14.0.CR2</version>
+                <version>1.15.1</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
             <dependency>
                 <groupId>io.quarkiverse.flow</groupId>
                 <artifactId>quarkus-flow-bom</artifactId>
-                <version>1.1.1</version>
+                <version>${quarkus.flow.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -67,15 +68,25 @@
             <artifactId>quarkus-flow</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>io.quarkiverse.flow</groupId>
+            <artifactId>quarkus-flow-jpa</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>io.quarkiverse.flow</groupId>
+            <artifactId>quarkus-flow-langchain4j</artifactId>
+        </dependency>
+
         <!--        Langchain4J Agentic-->
         <dependency>
             <groupId>io.quarkiverse.langchain4j</groupId>
             <artifactId>quarkus-langchain4j-agentic</artifactId>
         </dependency>
-        <!--        OpenAI Provider-->
+        <!--        Gemini Provider-->
         <dependency>
             <groupId>io.quarkiverse.langchain4j</groupId>
-            <artifactId>quarkus-langchain4j-openai</artifactId>
+            <artifactId>quarkus-langchain4j-ai-gemini</artifactId>
         </dependency>
 
         <!--        Amazon S3-->
@@ -94,10 +105,10 @@
             <artifactId>quarkus-hibernate-orm-panache</artifactId>
         </dependency>
 
-        <!--        JDBC MySQL-->
+        <!--        JDBC PostgreSQL-->
         <dependency>
             <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-jdbc-mysql</artifactId>
+            <artifactId>quarkus-jdbc-postgresql</artifactId>
         </dependency>
 
         <!--        OpenAPI UI-->
