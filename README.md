@@ -154,6 +154,10 @@ the docker-compose services: PostgreSQL on port 5433 and LocalStack on port
    java -Dquarkus.profile=gdg -jar target/quarkus-app/quarkus-run.jar
    ```
 
+   Or run steps 1 and 2 in one go with `make gdg`. To restart after the crash
+   without rebuilding, use `make run-gdg`. To work on the code against the same
+   services with live reload, use `make dev-gdg` (dev mode with the `gdg` profile).
+
 3. Open <http://localhost:8080>, submit the receipt in `usecases/suspicious/`
    with the amount and description from its `expense.json`, and wait until the
    expense shows `REQUIRES_HUMAN_REVIEW`.
@@ -189,6 +193,25 @@ All endpoints are under `/api`:
 | `GET`   | `/api/expenses`             | List all expenses                                  |
 | `GET`   | `/api/expenses/{id}/image`  | Get a presigned URL to view an expense's receipt   |
 | `PATCH` | `/api/expenses/{id}`        | Record a human reviewer's decision                 |
+
+## Code formatting and CI
+
+The code follows the Quarkus code style: the
+[formatter-maven-plugin](https://code.revelc.net/formatter-maven-plugin/) applies the Eclipse
+config from `io.quarkus:quarkus-ide-config`, and the
+[impsort-maven-plugin](https://code.revelc.net/impsort-maven-plugin/) sorts imports and removes
+unused ones. Both run on every build, and the `Makefile` runs them on their own:
+
+```shell script
+make format   # format the code and sort imports
+make check    # only check, without changing files
+```
+
+CI runs the same check as part of the build, with `./mvnw verify -Dvalidate-format`.
+
+GitHub Actions (`.github/workflows/build.yml`) builds every push to `main` and every pull
+request, and Dependabot (`.github/dependabot.yml`) opens weekly PRs for Maven dependencies and
+GitHub Actions.
 
 ## Packaging and running the application
 

@@ -17,6 +17,11 @@
         <skipITs>true</skipITs>
         <surefire-plugin.version>3.5.6</surefire-plugin.version>
         <quarkus.flow.version>1.4.0</quarkus.flow.version>
+        <formatter-plugin.version>2.29.0</formatter-plugin.version>
+        <impsort-plugin.version>1.13.0</impsort-plugin.version>
+        <!-- format locally; the validate-format profile switches both plugins to check-only (used by CI) -->
+        <format.goal>format</format.goal>
+        <impsort.goal>sort</impsort.goal>
     </properties>
 
     <dependencyManagement>
@@ -148,6 +153,47 @@
                     </execution>
                 </executions>
             </plugin>
+            <!--        Formatting: same Eclipse style and import order as the Quarkus codebase-->
+            <plugin>
+                <groupId>net.revelc.code.formatter</groupId>
+                <artifactId>formatter-maven-plugin</artifactId>
+                <version>${formatter-plugin.version}</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>io.quarkus</groupId>
+                        <artifactId>quarkus-ide-config</artifactId>
+                        <version>${quarkus.platform.version}</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <configFile>eclipse-format.xml</configFile>
+                    <lineEnding>LF</lineEnding>
+                </configuration>
+                <executions>
+                    <execution>
+                        <phase>process-sources</phase>
+                        <goals>
+                            <goal>${format.goal}</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>net.revelc.code</groupId>
+                <artifactId>impsort-maven-plugin</artifactId>
+                <version>${impsort-plugin.version}</version>
+                <configuration>
+                    <groups>java.,javax.,jakarta.,org.,com.</groups>
+                    <removeUnused>true</removeUnused>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>${impsort.goal}</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>${compiler-plugin.version}</version>
@@ -191,6 +237,18 @@
     </build>
 
     <profiles>
+        <profile>
+            <id>validate-format</id>
+            <activation>
+                <property>
+                    <name>validate-format</name>
+                </property>
+            </activation>
+            <properties>
+                <format.goal>validate</format.goal>
+                <impsort.goal>check</impsort.goal>
+            </properties>
+        </profile>
         <profile>
             <id>native</id>
             <activation>

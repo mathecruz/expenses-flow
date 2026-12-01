@@ -1,12 +1,13 @@
 package guru.quarkus.expense.infra;
 
-import guru.quarkus.expense.domain.Budget;
-import io.quarkus.runtime.StartupEvent;
+import java.math.BigDecimal;
+
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.transaction.Transactional;
 
-import java.math.BigDecimal;
+import guru.quarkus.expense.domain.budget.Budget;
+import io.quarkus.runtime.StartupEvent;
 
 /* import.sql only runs when Hibernate creates the schema; with "update" the budget is seeded here. */
 @ApplicationScoped

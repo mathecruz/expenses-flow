@@ -1,7 +1,12 @@
 package guru.quarkus.expense.infra;
 
+import java.net.URL;
+import java.time.Duration;
+
 import jakarta.enterprise.context.ApplicationScoped;
+
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+
 import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
@@ -16,9 +21,6 @@ import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequ
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
-import java.net.URL;
-import java.time.Duration;
-
 @ApplicationScoped
 public class AmazonS3Service {
 
@@ -27,8 +29,8 @@ public class AmazonS3Service {
     final String bucketName;
 
     public AmazonS3Service(S3Presigner s3Presigner,
-                            S3Client s3Client,
-                            @ConfigProperty(name = "expense.s3.bucket-name") String bucketName) {
+            S3Client s3Client,
+            @ConfigProperty(name = "expense.s3.bucket-name") String bucketName) {
         this.s3Presigner = s3Presigner;
         this.s3Client = s3Client;
         this.bucketName = bucketName;
