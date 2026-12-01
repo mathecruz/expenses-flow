@@ -1,13 +1,14 @@
 """Generates the two demo receipts (python3 demo/generate_receipts.py).
 
-clean-receipt.png      -> small itemized lunch, expected APPROVE
-suspicious-receipt.png -> large dinner without attendees, expected REVIEW
+usecases/happy/receipt.png      -> small itemized lunch, expected APPROVE
+usecases/suspicious/receipt.png -> itemized client dinner over the $500 pre-approval
+                                   threshold with the budget almost spent, expected REVIEW
 """
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-OUT = Path(__file__).parent / "receipts"
+OUT = Path(__file__).parent.parent / "usecases"
 FONT = "/System/Library/Fonts/Menlo.ttc"
 
 
@@ -43,12 +44,11 @@ def receipt(name, header, lines, total_lines, footer):
         w = draw.textlength(text, font=font)
         draw.text(((width - w) / 2, y), text, fill="black", font=font)
         y += 32
-    OUT.mkdir(exist_ok=True)
-    img.save(OUT / name)
+    img.save(OUT / name / "receipt.png")
 
 
 receipt(
-    "clean-receipt.png",
+    "happy",
     ["HARBOR STREET DELI", "218 Market St, San Francisco, CA", "Tel (415) 555-0142",
      "Date: 2026-11-27   Time: 12:41"],
     [("1 Turkey Club Sandwich", "13.50"), ("1 Iced Tea", "3.25")],
@@ -57,10 +57,12 @@ receipt(
 )
 
 receipt(
-    "suspicious-receipt.png",
-    ["BLUE LANTERN LOUNGE", "Las Vegas, NV",
-     "Date: 2026-11-26   Time: 23:58"],
-    [("Dinner - party of 6", "420.00"), ("Service charge", "60.00")],
-    [("TOTAL", "USD 480.00"), ("CASH", "480.00")],
-    ["Guest names: not provided", "No itemization available"],
+    "suspicious",
+    ["TRATTORIA DEL PORTO", "450 Embarcadero, San Francisco, CA", "Tel (415) 555-0187",
+     "Date: 2026-11-26   Time: 20:15", "Table 12 - Guests: 4"],
+    [("4 Burrata Appetizer", "72.00"), ("4 Dry-Aged Ribeye", "296.00"),
+     ("4 Tiramisu", "56.00"), ("4 Sparkling Water", "28.00")],
+    [("Subtotal", "452.00"), ("Sales Tax 8.5%", "38.42"), ("Gratuity 18%", "81.36"),
+     ("TOTAL", "USD 571.78"), ("VISA ****4821", "571.78")],
+    ["Order #88213", "Thank you!"],
 )

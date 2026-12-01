@@ -132,6 +132,52 @@ available at <http://localhost:8080/q/dev/>.
 > `import.sql` only runs the first time the schema is created against an
 > empty database.
 
+## Simulating a crash while a flow waits for the reviewer
+
+The `gdg` profile (`application-gdg.properties`) runs the packaged app against
+the docker-compose services: PostgreSQL on port 5433 and LocalStack on port
+4566, with no AWS credentials. Workflow state is stored in PostgreSQL by
+`quarkus-flow-jpa`, so an instance waiting in `waitHuman` survives a crash.
+
+1. Start PostgreSQL and LocalStack, and stop dev mode if it is running (both
+   use port 8080):
+
+   ```shell script
+   docker-compose up -d
+   ```
+
+2. Package and start the app from the project root, so the `.env` file with
+   `GEMINI_API_KEY` is picked up:
+
+   ```shell script
+   ./mvnw clean package
+   java -Dquarkus.profile=gdg -jar target/quarkus-app/quarkus-run.jar
+   ```
+
+3. Open <http://localhost:8080>, submit the receipt in `usecases/suspicious/`
+   with the amount and description from its `expense.json`, and wait until the
+   expense shows `REQUIRES_HUMAN_REVIEW`.
+
+4. Kill the app abruptly. `Ctrl+C` is a graceful shutdown, so it does not
+   simulate a crash:
+
+   ```shell script
+   kill -9 $(pgrep -f quarkus-run.jar)
+   ```
+
+5. Optionally, check that the waiting instance is still stored:
+
+   ```shell script
+   docker exec expense-flow-postgres psql -U expense_flow -d expense_flow \
+     -c "select instanceid, workflowname from workflowinstanceentity"
+   ```
+
+6. Start the app again with the same command as in step 2.
+
+7. In the **Reviewer** tab, approve or reject the expense. The restored
+   instance resumes, the expense moves to `APPROVED` or `REJECTED`, and the
+   instance is removed from `workflowinstanceentity`.
+
 ## API
 
 All endpoints are under `/api`:
