@@ -47,6 +47,8 @@ history on the `Expense` entity, so you can see the full reasoning trail.
   are stored as native `json` columns), also run via the included
   `docker-compose.yml` instead of Dev Services
 - **Amazon S3** for receipt storage, via presigned URLs
+- **OpenTelemetry** (`quarkus-opentelemetry`, `quarkus-flow-opentelemetry`) for
+  distributed tracing, exported to **Jaeger** from the included `docker-compose.yml`
 - A single-page vanilla HTML/CSS/JS frontend (`src/main/resources/META-INF/resources/index.html`)
   with three views: Submit, All Expenses, and Reviewer
 
@@ -181,6 +183,26 @@ the docker-compose services: PostgreSQL on port 5433 and LocalStack on port
 7. In the **Reviewer** tab, approve or reject the expense. The restored
    instance resumes, the expense moves to `APPROVED` or `REJECTED`, and the
    instance is removed from `workflowinstanceentity`.
+
+## Tracing with Jaeger
+
+The app exports traces over OTLP to the Jaeger container from
+`docker-compose.yml` (`docker-compose up -d` or `make services` starts it).
+Open the Jaeger UI at <http://localhost:16686> and pick the `expense-flow`
+service. A trace shows:
+
+- the incoming REST request
+- the Flow workflows and each of their tasks (`quarkus-flow-opentelemetry`)
+- the agent calls to Gemini, with the completion and tool calls
+  (prompts are left out because they carry the receipt image)
+- the JDBC queries and the S3 calls
+
+Traces are exported in dev mode and with the `gdg` profile, and disabled in
+tests. A flow resumed after a crash, or by a reviewer's decision, starts a new
+trace, since the trace context is not stored with the workflow state.
+
+See the [OpenTelemetry guide](https://quarkus.io/guides/opentelemetry) and the
+[Quarkus Flow OpenTelemetry guide](https://docs.quarkiverse.io/quarkus-flow/dev/opentelemetry.html).
 
 ## API
 

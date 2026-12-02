@@ -83,6 +83,11 @@
             <artifactId>quarkus-flow-langchain4j</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>io.quarkiverse.flow</groupId>
+            <artifactId>quarkus-flow-opentelemetry</artifactId>
+        </dependency>
+
         <!--        Langchain4J Agentic-->
         <dependency>
             <groupId>io.quarkiverse.langchain4j</groupId>
@@ -114,6 +119,16 @@
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-jdbc-postgresql</artifactId>
+        </dependency>
+
+        <!--        Observability-->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-opentelemetry</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry.instrumentation</groupId>
+            <artifactId>opentelemetry-aws-sdk-2.2</artifactId>
         </dependency>
 
         <!--        OpenAPI UI-->

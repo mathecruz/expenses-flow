@@ -16,7 +16,7 @@ check:
 build:
 	$(MVN) clean package
 
-## services: start PostgreSQL and LocalStack from docker-compose
+## services: start PostgreSQL, LocalStack and Jaeger from docker-compose
 services:
 	docker-compose up -d
 

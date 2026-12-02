@@ -38,6 +38,16 @@ services:
     volumes:
       - ./demo/localstack/create-bucket.sh:/etc/localstack/init/ready.d/create-bucket.sh
 
+  # Receives the app's traces over OTLP; UI at http://localhost:16686.
+  jaeger:
+    image: jaegertracing/jaeger:2.12.0
+    container_name: expense-flow-jaeger
+    restart: unless-stopped
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+      - "4318:4318"
+
 volumes:
   redis-data:
   postgres-data:
