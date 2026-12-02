@@ -760,6 +760,152 @@
     .review-decided-banner.visible {
       display: flex;
     }
+
+    /* ── workflow diagram ────────────────────────────────────────────── */
+    .flow-card {
+      background-color: #ffffff;
+      padding: 1.5rem 2rem 2rem;
+      margin-top: 1rem;
+    }
+
+    .flow-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .flow-card-header .decision-card-title {
+      margin-bottom: 0;
+    }
+
+    .flow-live {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      font-size: 0.75rem;
+      color: #6f6f6f;
+    }
+
+    .flow-live::before {
+      content: '';
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      background-color: #a8a8a8;
+    }
+
+    .flow-live.connected::before {
+      background-color: #24a148;
+    }
+
+    .flow-diagram svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .flow-node rect,
+    .flow-node polygon {
+      fill: #ffffff;
+      stroke: #c6c6c6;
+      stroke-width: 1.5;
+      transition: fill 200ms, stroke 200ms;
+    }
+
+    .flow-node .flow-label {
+      font-size: 13px;
+      font-weight: 600;
+      fill: #8d8d8d;
+    }
+
+    .flow-node .flow-task {
+      font-size: 10px;
+      font-family: 'IBM Plex Mono', Menlo, monospace;
+      fill: #a8a8a8;
+    }
+
+    .flow-node.running rect, .flow-node.running polygon { fill: #edf5ff; stroke: #0f62fe; }
+    .flow-node.running .flow-label { fill: #0043ce; }
+    .flow-node.waiting rect, .flow-node.waiting polygon { fill: #fdf4e0; stroke: #f1c21b; }
+    .flow-node.waiting .flow-label { fill: #8a3800; }
+    .flow-node.completed rect, .flow-node.completed polygon { fill: #defbe6; stroke: #24a148; }
+    .flow-node.completed .flow-label { fill: #0e6027; }
+    .flow-node.failed rect, .flow-node.failed polygon { fill: #fff1f1; stroke: #da1e28; }
+    .flow-node.failed .flow-label { fill: #a2191f; }
+    .flow-node:not(.pending) .flow-task { fill: #525252; }
+
+    .flow-node.running rect, .flow-node.running polygon,
+    .flow-node.waiting rect, .flow-node.waiting polygon {
+      stroke-width: 2.5;
+      animation: flow-pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes flow-pulse {
+      0%, 100% { stroke-opacity: 1; }
+      50% { stroke-opacity: 0.3; }
+    }
+
+    .flow-edge {
+      fill: none;
+      stroke: #c6c6c6;
+      stroke-width: 1.5;
+    }
+
+    .flow-arrow { fill: #c6c6c6; }
+    .flow-edge.running    { stroke: #0f62fe; }
+    .flow-arrow.running   { fill: #0f62fe; }
+    .flow-edge.waiting    { stroke: #f1c21b; }
+    .flow-arrow.waiting   { fill: #f1c21b; }
+    .flow-edge.completed  { stroke: #24a148; }
+    .flow-arrow.completed { fill: #24a148; }
+    .flow-edge.failed     { stroke: #da1e28; }
+    .flow-arrow.failed    { fill: #da1e28; }
+
+    .flow-edge-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.32px;
+      fill: #6f6f6f;
+    }
+
+    .flow-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.25rem;
+      margin-top: 1rem;
+      font-size: 0.75rem;
+      color: #525252;
+    }
+
+    .flow-legend span {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+    }
+
+    .flow-legend i {
+      width: 0.75rem;
+      height: 0.75rem;
+      border: 1.5px solid;
+    }
+
+    .flow-legend .running   { background-color: #edf5ff; border-color: #0f62fe; }
+    .flow-legend .waiting   { background-color: #fdf4e0; border-color: #f1c21b; }
+    .flow-legend .completed { background-color: #defbe6; border-color: #24a148; }
+    .flow-legend .failed    { background-color: #fff1f1; border-color: #da1e28; }
+
+    .flow-expense-link {
+      font-size: 0.875rem;
+      color: #0f62fe;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .flow-expense-link:hover {
+      text-decoration: underline;
+    }
   </style>
 </head>
 <body>
@@ -858,6 +1004,21 @@
 
         </form>
       </div>
+
+      <div id="submit-flow-card" class="flow-card" style="display:none">
+        <div class="flow-card-header">
+          <div class="decision-card-title">Analysis workflow</div>
+          <a id="submit-flow-link" class="flow-expense-link" style="display:none"></a>
+          <span class="flow-live">Connecting…</span>
+        </div>
+        <div id="submit-flow" class="flow-diagram"></div>
+        <div class="flow-legend">
+          <span><i class="running"></i>Running</span>
+          <span><i class="waiting"></i>Waiting</span>
+          <span><i class="completed"></i>Completed</span>
+          <span><i class="failed"></i>Failed</span>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -892,6 +1053,19 @@
         <div class="detail-row">
           <span class="detail-label">Submitted</span>
           <span class="detail-value" id="d-date"></span>
+        </div>
+      </div>
+      <div id="detail-flow-card" class="flow-card" style="display:none">
+        <div class="flow-card-header">
+          <div class="decision-card-title">Analysis workflow</div>
+          <span class="flow-live">Connecting…</span>
+        </div>
+        <div id="detail-flow" class="flow-diagram"></div>
+        <div class="flow-legend">
+          <span><i class="running"></i>Running</span>
+          <span><i class="waiting"></i>Waiting</span>
+          <span><i class="completed"></i>Completed</span>
+          <span><i class="failed"></i>Failed</span>
         </div>
       </div>
       <div id="decision-card" class="decision-card" style="display:none">
@@ -994,6 +1168,19 @@
               <div class="decision-card-title">Decision History</div>
               <div id="rv-decisions"></div>
             </div>
+            <div id="rv-flow-card" class="flow-card" style="display:none">
+              <div class="flow-card-header">
+                <div class="decision-card-title">Analysis workflow</div>
+                <span class="flow-live">Connecting…</span>
+              </div>
+              <div id="rv-flow" class="flow-diagram"></div>
+              <div class="flow-legend">
+                <span><i class="running"></i>Running</span>
+                <span><i class="waiting"></i>Waiting</span>
+                <span><i class="completed"></i>Completed</span>
+                <span><i class="failed"></i>Failed</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1046,6 +1233,7 @@
       } else if (hash === '#/submit') {
         showView('submit');
         hideNotification();
+        unwatchFlow('submit-flow');
       } else {
         showView('list');
         loadExpenses();
@@ -1189,26 +1377,50 @@
         if (!exp) throw new Error(`Expense #${id} not found.`);
 
         title.textContent = `Expense #${exp.id}`;
-        document.getElementById('d-id').textContent          = exp.id;
-        document.getElementById('d-amount').textContent      = formatAmount(exp.amount);
-        document.getElementById('d-description').textContent = exp.description;
-        document.getElementById('d-status').innerHTML        = statusBadge(exp.status);
-        document.getElementById('d-date').textContent        = formatDateFull(exp.createdAt);
-
-        const decisionCard = document.getElementById('decision-card');
-        if (exp.decisions && exp.decisions.length > 0) {
-          document.getElementById('d-decisions').innerHTML = renderDecisions(exp.decisions);
-          decisionCard.style.display = 'block';
-        } else {
-          decisionCard.style.display = 'none';
-        }
+        fillExpenseDetail(exp);
 
         loading.style.display = 'none';
         card.style.display    = 'block';
+        watchFlow('detail-flow', {
+          expenseID: exp.id,
+          onChange: progress => {
+            if (progress.state === 'COMPLETED' && EXPENSE_CHANGING_TASKS.includes(progress.task)) {
+              refreshExpenseDetail(exp.id);
+            }
+          }
+        });
       } catch (err) {
         loading.style.display = 'none';
         error.style.display   = 'flex';
         error.textContent     = err.message;
+      }
+    }
+
+    function fillExpenseDetail(exp) {
+      document.getElementById('d-id').textContent          = exp.id;
+      document.getElementById('d-amount').textContent      = formatAmount(exp.amount);
+      document.getElementById('d-description').textContent = exp.description;
+      document.getElementById('d-status').innerHTML        = statusBadge(exp.status);
+      document.getElementById('d-date').textContent        = formatDateFull(exp.createdAt);
+
+      const decisionCard = document.getElementById('decision-card');
+      if (exp.decisions && exp.decisions.length > 0) {
+        document.getElementById('d-decisions').innerHTML = renderDecisions(exp.decisions);
+        decisionCard.style.display = 'block';
+      } else {
+        decisionCard.style.display = 'none';
+      }
+    }
+
+    /* Updates the fields in place, without the loading state, when the workflow changes the expense */
+    async function refreshExpenseDetail(id) {
+      try {
+        const res = await fetch('/api');
+        if (!res.ok) return;
+        const exp = (await res.json()).find(e => String(e.id) === String(id));
+        if (exp && window.location.hash === `#/expenses/${id}`) fillExpenseDetail(exp);
+      } catch {
+        /* the next workflow update retries */
       }
     }
 
@@ -1324,6 +1536,15 @@
 
         loading.style.display = 'none';
         content.style.display = 'block';
+        watchFlow('rv-flow', {
+          expenseID: exp.id,
+          onChange: progress => {
+            /* The analysis just finished and is now waiting for this reviewer */
+            if (progress.task === 'waitHuman' && progress.state === 'WAITING' && String(currentReviewId) === String(exp.id)) {
+              loadReviewDetail(exp.id);
+            }
+          }
+        });
       } catch (err) {
         loading.style.display = 'none';
         error.style.display   = 'flex';
@@ -1426,6 +1647,151 @@
       document.getElementById('rv-approve-btn').disabled = disabled;
       document.getElementById('rv-reject-btn').disabled  = disabled;
       document.getElementById('rv-explanation').disabled = disabled;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════
+       WORKFLOW PROGRESS
+       Draws the analyzeExpense workflow (AnalyzeExpenseFlow) and lights up
+       its tasks as the server streams their state changes.
+    ═══════════════════════════════════════════════════════════════════ */
+    const FLOW_NODE_WIDTH  = 200;
+    const FLOW_NODE_HEIGHT = 54;
+
+    const FLOW_NODES = [
+      { task: 'analyzeByAgents',     label: 'Analyze with agents',     x: 220, y: 10 },
+      { task: 'handleLlmDecision',   label: 'Apply AI decision',       x: 220, y: 94 },
+      { task: 'route',               label: 'Route on decision',       x: 220, y: 178, diamond: true },
+      { task: 'callReviewer',        label: 'Request review',          x: 40,  y: 282 },
+      { task: 'waitHuman',           label: 'Wait for reviewer',       x: 40,  y: 366 },
+      { task: 'handleHumanDecision', label: 'Apply reviewer decision', x: 40,  y: 450 },
+      { task: 'updateExpense',       label: 'Update expense',          x: 400, y: 282 },
+    ];
+
+    const FLOW_EDGES = [
+      { to: 'handleLlmDecision',   points: [[320, 64], [320, 94]] },
+      { to: 'route',               points: [[320, 148], [320, 178]] },
+      { to: 'callReviewer',        points: [[320, 232], [320, 256], [140, 256], [140, 282]], label: 'REVIEW', lx: 150, ly: 250 },
+      { to: 'updateExpense',       points: [[320, 232], [320, 256], [500, 256], [500, 282]], label: 'APPROVE / REJECT', lx: 400, ly: 250 },
+      { to: 'waitHuman',           points: [[140, 336], [140, 366]] },
+      { to: 'handleHumanDecision', points: [[140, 420], [140, 450]] },
+    ];
+
+    const FLOW_STATES = ['pending', 'running', 'waiting', 'completed', 'failed'];
+
+    /* Tasks after which the expense row has a new status or decision */
+    const EXPENSE_CHANGING_TASKS = ['handleLlmDecision', 'callReviewer', 'updateExpense', 'handleHumanDecision'];
+
+    const flowViews = new Map();
+    let progressSource = null;
+    let progressEverOpened = false;
+
+    function connectProgress() {
+      if (progressSource) return;
+      progressSource = new EventSource('/api/expenses/progress');
+      progressSource.onopen = () => {
+        progressEverOpened = true;
+        setFlowLive(true);
+        /* After a reconnect (e.g. the app restarted), events may have been missed */
+        flowViews.forEach(view => { if (view.expenseID != null) loadFlowSnapshot(view); });
+      };
+      /* EventSource reconnects by itself */
+      progressSource.onerror = () => setFlowLive(false);
+      progressSource.onmessage = e => applyProgress(JSON.parse(e.data));
+    }
+
+    function setFlowLive(connected) {
+      document.querySelectorAll('.flow-live').forEach(el => {
+        el.classList.toggle('connected', connected);
+        el.textContent = connected ? 'Live' : progressEverOpened ? 'Reconnecting…' : 'Connecting…';
+      });
+    }
+
+    function watchFlow(containerId, { expenseID = null, attachmentLocation = null, onChange = null }) {
+      const view = { containerId, expenseID, attachmentLocation, onChange, tasks: {}, liveTasks: {} };
+      flowViews.set(containerId, view);
+      document.getElementById(`${containerId}-card`).style.display = 'block';
+      renderFlow(view);
+      connectProgress();
+      if (expenseID != null) loadFlowSnapshot(view);
+    }
+
+    function unwatchFlow(containerId) {
+      flowViews.delete(containerId);
+      document.getElementById(`${containerId}-card`).style.display = 'none';
+    }
+
+    async function loadFlowSnapshot(view) {
+      view.liveTasks = {};
+      try {
+        const res = await fetch(`/api/expenses/${view.expenseID}/progress`);
+        if (!res.ok || flowViews.get(view.containerId) !== view) return;
+        const { tasks } = await res.json();
+        /* Updates streamed while the snapshot was loading are newer than it */
+        view.tasks = { ...tasks, ...view.liveTasks };
+        renderFlow(view);
+      } catch {
+        /* keep the streamed state */
+      }
+    }
+
+    function applyProgress(progress) {
+      flowViews.forEach(view => {
+        const matches = view.expenseID != null
+          ? String(view.expenseID) === String(progress.expenseID)
+          : view.attachmentLocation != null && view.attachmentLocation === progress.attachmentLocation;
+        if (!matches) return;
+        view.expenseID = progress.expenseID;
+        view.tasks[progress.task] = progress.state;
+        view.liveTasks[progress.task] = progress.state;
+        renderFlow(view);
+        if (view.onChange) view.onChange(progress, view);
+      });
+    }
+
+    function renderFlow(view) {
+      const id = view.containerId;
+      const stateOf = task => (view.tasks[task] || 'pending').toLowerCase();
+
+      const markers = FLOW_STATES.map(state => `
+        <marker id="${id}-arrow-${state}" viewBox="0 0 10 10" refX="9" refY="5"
+                markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" class="flow-arrow ${state}"/>
+        </marker>`).join('');
+
+      /* Pending edges first, so a shared segment shows the colour of the branch taken */
+      const edges = FLOW_EDGES
+        .map(edge => ({ ...edge, state: stateOf(edge.to) }))
+        .sort((a, b) => (b.state === 'pending') - (a.state === 'pending'))
+        .map(edge => `
+          <polyline class="flow-edge ${edge.state}" points="${edge.points.map(p => p.join(',')).join(' ')}"
+                    marker-end="url(#${id}-arrow-${edge.state})"/>
+          ${edge.label ? `<text class="flow-edge-label" x="${edge.lx}" y="${edge.ly}">${edge.label}</text>` : ''}`)
+        .join('');
+
+      const nodes = FLOW_NODES.map(node => {
+        const state = stateOf(node.task);
+        const { x, y } = node;
+        const w = FLOW_NODE_WIDTH, h = FLOW_NODE_HEIGHT, cx = x + w / 2, cy = y + h / 2;
+        const shape = node.diamond
+          ? `<polygon points="${x},${cy} ${cx},${y} ${x + w},${cy} ${cx},${y + h}"/>`
+          : `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+        const mark = state === 'completed' ? '✓ ' : state === 'failed' ? '✕ ' : '';
+        return `
+          <g class="flow-node ${state}">
+            <title>${node.task}: ${state}</title>
+            ${shape}
+            <text class="flow-label" x="${cx}" y="${cy - 3}" text-anchor="middle">${mark}${node.label}</text>
+            <text class="flow-task" x="${cx}" y="${cy + 13}" text-anchor="middle">${node.task}</text>
+          </g>`;
+      }).join('');
+
+      document.getElementById(id).innerHTML = `
+        <svg viewBox="0 0 640 514" role="img" aria-label="Analysis workflow progress">
+          <defs>${markers}</defs>
+          ${edges}
+          ${nodes}
+        </svg>`;
+      setFlowLive(progressSource != null && progressSource.readyState === EventSource.OPEN);
     }
 
     /* ═══════════════════════════════════════════════════════════════════
@@ -1640,6 +2006,16 @@
           'Expense submitted!',
           `Your expense is being processed. Reference: <strong>${attachmentLocation}</strong>`
         );
+        const link = document.getElementById('submit-flow-link');
+        link.style.display = 'none';
+        watchFlow('submit-flow', {
+          attachmentLocation,
+          onChange: (progress, view) => {
+            link.textContent = `Expense #${view.expenseID} →`;
+            link.onclick = () => navigate('detail', view.expenseID);
+            link.style.display = 'inline';
+          }
+        });
         form.reset();
         clearFile();
         amountRaw = '';

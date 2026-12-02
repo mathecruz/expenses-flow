@@ -14,7 +14,11 @@ import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+
+import org.jboss.resteasy.reactive.RestStreamElementType;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,6 +29,8 @@ import guru.quarkus.expense.domain.expense.Receipt;
 import guru.quarkus.expense.infra.AmazonS3Service;
 import guru.quarkus.expense.orchestration.ProcessExpenseFlow;
 import guru.quarkus.expense.orchestration.events.ReviewerDecisionEvent;
+import guru.quarkus.expense.orchestration.progress.ExpenseProgressTracker;
+import guru.quarkus.expense.orchestration.progress.TaskProgress;
 import guru.quarkus.expense.presentation.data.HumanDecisionRequest;
 import guru.quarkus.expense.presentation.data.PreSignedURLRequest;
 import guru.quarkus.expense.presentation.data.PreSignedURLResponse;
@@ -34,6 +40,7 @@ import io.cloudevents.jackson.JsonCloudEventData;
 import io.quarkus.logging.Log;
 import io.quarkus.panache.common.Sort;
 import io.serverlessworkflow.impl.WorkflowApplication;
+import io.smallrye.mutiny.Multi;
 
 /* For simplicity this class will handle all HTTP requests. */
 @Path("/api")
@@ -46,13 +53,15 @@ public class GlobalResource {
     final AmazonS3Service amazonS3Service;
     final WorkflowApplication app;
     final ObjectMapper jackson;
+    final ExpenseProgressTracker progressTracker;
 
     public GlobalResource(ProcessExpenseFlow processExpenseFlow, AmazonS3Service amazonS3Service, WorkflowApplication app,
-            ObjectMapper jackson) {
+            ObjectMapper jackson, ExpenseProgressTracker progressTracker) {
         this.processExpenseFlow = processExpenseFlow;
         this.amazonS3Service = amazonS3Service;
         this.app = app;
         this.jackson = jackson;
+        this.progressTracker = progressTracker;
     }
 
     @POST
@@ -163,6 +172,26 @@ public class GlobalResource {
             receipt.delete();
             amazonS3Service.delete(receipt.attachmentLocation);
         }
+    }
+
+    @GET
+    @Path("/expenses/progress")
+    @Produces(MediaType.SERVER_SENT_EVENTS)
+    @RestStreamElementType(MediaType.APPLICATION_JSON)
+    public Multi<TaskProgress> progressUpdates() {
+        return progressTracker.updates();
+    }
+
+    @GET
+    @Path("/expenses/{expenseID}/progress")
+    public Response progress(@PathParam("expenseID") Long expenseID) {
+        Expense expense = Expense.findById(expenseID);
+        if (expense == null) {
+            return Response.status(Response.Status.NOT_FOUND)
+                    .entity(Map.of("error", "Expense not found."))
+                    .build();
+        }
+        return Response.ok(progressTracker.snapshot(expense)).build();
     }
 
     @GET

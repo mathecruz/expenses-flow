@@ -184,6 +184,23 @@ the docker-compose services: PostgreSQL on port 5433 and LocalStack on port
    instance resumes, the expense moves to `APPROVED` or `REJECTED`, and the
    instance is removed from `workflowinstanceentity`.
 
+## Live workflow progress
+
+The expense detail, the reviewer detail and the Submit page (after a
+submission) draw the `analyzeExpense` workflow and light up each task as it
+runs, waits for the reviewer, completes or fails. A `WorkflowExecutionListener`
+bean (`ExpenseProgressListener`) receives the task changes from Quarkus Flow and
+the page follows them over Server-Sent Events:
+
+| Method | Path                           | Purpose                                              |
+|--------|--------------------------------|------------------------------------------------------|
+| `GET`  | `/api/expenses/progress`       | SSE stream of task state changes of all expenses     |
+| `GET`  | `/api/expenses/{id}/progress`  | Current task states of an expense                    |
+
+Task states are kept in memory. After a restart, the earlier tasks of an
+expense are derived from its status, so an instance restored in `waitHuman`
+still shows the path it took.
+
 ## Tracing with Jaeger
 
 The app exports traces over OTLP to the Jaeger container from
